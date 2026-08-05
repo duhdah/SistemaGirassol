@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sistema ONG - Controle de Famílias</title>
+  <style>
+    body { font-family: sans-serif; max-width: 800px; margin: 20px auto; padding: 0 15px; background-color: #f4f6f8; }
+    .card { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); margin-bottom: 20px; }
+    h2 { color: #2c3e50; margin-top: 0; }
+    input, select, button { padding: 10px; margin: 5px 0 15px 0; width: 100%; box-sizing: border-box; border: 1px solid #ccc; border-radius: 4px; }
+    button { background-color: #27ae60; color: white; border: none; font-weight: bold; cursor: pointer; }
+    button:hover { background-color: #219150; }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+    th, td { border: 1px solid #ddd; padding: 10px; text-align: left; }
+    th { background-color: #34495e; color: white; }
+  </style>
+  
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+
+  <h1>SISTEMA ONG - Acolhimento</h1>
+
+  <div class="card">
+    <h2>Cadastrar Nova Família</h2>
+    <form id="formFamilia">
+      <label>Nome Completo (Responsável):</label>
+      <input type="text" id="nomeCompleto" required placeholder="Ex: Maria Silva">
+
+      <label>Gênero:</label>
+      <select id="genero" required>
+        <option value="">Selecione...</option>
+        <option value="Feminino">Feminino</option>
+        <option value="Masculino">Masculino</option>
+        <option value="Outro">Outro</option>
+      </select>
+
+      <label>Tipo de Moradia:</label>
+      <select id="tipoMoradia" required>
+        <option value="Situação de rua">Situação de rua</option>
+        <option value="Alugada">Alugada</option>
+        <option value="Própria">Própria</option>
+        <option value="Cedida">Cedida</option>
+        <option value="Ocupação irregular">Ocupação irregular</option>
+      </select>
+
+      <label>Cidade:</label>
+      <input type="text" id="cidade" value="Pelotas">
+
+      <button type="submit">Salvar Cadastramento</button>
+    </form>
+  </div>
+
+  <div class="card">
+    <h2>Famílias Cadastradas</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Nome Completo</th>
+          <th>Gênero</th>
+          <th>Moradia</th>
+          <th>Cidade</th>
+        </tr>
+      </thead>
+      <tbody id="tabelaFamilias">
+      </tbody>
+    </table>
+  </div>
+
+  <script>
+    const supabaseUrl = 'https://ppdcmqsrmnphkxnumfau.supabase.co'
+    const supabaseKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBwZGNtcXNybW5waGt4bnVtZmF1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODU0MTk5NjYsImV4cCI6MjEwMDk5NTk2Nn0.Zn2VPIO3coq7s5TtvN8TE8g4Alyer6oG6XukdPBEG6U'
+    const _supabase = supabase.createClient(supabaseUrl, supabaseKey)
+
+    async function carregarFamilias() {
+      const { data, error } = await _supabase
+        .from('familia')
+        .select('*')
+        .order('id', { ascending: false })
+
+      if (error) {
+        alert('Erro ao carregar lista: ' + error.message)
+        return
+      }
+
+      const tbody = document.getElementById('tabelaFamilias')
+      tbody.innerHTML = '' 
+      data.forEach(f => {
+        tbody.innerHTML += `
+          <tr>
+            <td>${f.id}</td>
+            <td><strong>${f.nomecompleto}</strong></td>
+            <td>${f.genero}</td>
+            <td>${f.tipomoradia}</td>
+            <td>${f.cidade}</td>
+          </tr>
+        `
+      })
+    }
+
+    document.getElementById('formFamilia').addEventListener('submit', async (e) => {
+      e.preventDefault()
+
+      const novaFamilia = {
+        nomecompleto: document.getElementById('nomeCompleto').value,
+        genero: document.getElementById('genero').value,
+        tipomoradia: document.getElementById('tipoMoradia').value,
+        cidade: document.getElementById('cidade').value
+      }
+
+      const { error } = await _supabase
+        .from('familia')
+        .insert([novaFamilia])
+
+      if (error) {
+        alert('Erro ao cadastrar: ' + error.message)
+      } else {
+        alert('Família cadastrada com sucesso!')
+        document.getElementById('formFamilia').reset()
+        carregarFamilias()
+      }
+    })
+
+    carregarFamilias()
+  </script>
+</body>
+</html>
