@@ -1,12 +1,14 @@
+require('dotenv').config()
+
 import { createClient } from '@supabase/supabase-js'
 
-const supabaseUrl = 'https://ppdcmqsrmnphkxnumfau.supabase.co'
-const supabaseKey = 'sb_publishable_CcqutO8a-jzwbrP3W7H6QA_Ezw9BOcV'
+const supabaseUrl = import.meta.env.SUPABASEURL
+const supabaseKey = import.meta.env.SUPABASEKEY
 export const supabase = createClient(supabaseUrl, supabaseKey)
 
 const { data, error } = await supabase.auth.signInWithPassword({
-  email: 'aongalimentar@gmail.com',
-  password: 'Girassol1404',
+  email: import.meta.env.DM,
+  password: import.meta.env.PASS,
 })
 if (error) {
   console.error('Erro no login:', error)
