@@ -1,13 +1,16 @@
 import { useState, useEffect } from 'react'
 import { supabase } from './supabaseClient'
 import './App.css'
+import Login from './Login'
 import CadastroFamilia from './CadastroFamilia'
 import DetalhesFamilia from './DetalhesFamilia'
 import RegistroCesta from './RegistroCesta'
 import RegistroJuridico from './RegistroJuridico'
 
 export default function App() {
-  const [telaAtiva, setTelaAtiva] = useState('menu')
+  const [session, setSession] = useState(null)
+  const [carregandoSessao, setCarregandoSessao] = useState(true)
+  const [telaAtiva, setTelaAtiva] = useState('consultar')
 
   const [familias, setFamilias] = useState([])
   const [nome, setNome] = useState('')
@@ -24,18 +27,49 @@ export default function App() {
   const [obsRoupas, setObsRoupas] = useState('')
 
   useEffect(() => {
-    carregarFamilias()
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      setSession(session)
+      setCarregandoSessao(false)
+    })
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      setSession(session)
+      setCarregandoSessao(false)
+    })
+
+    return () => subscription.unsubscribe()
   }, [])
 
-  async function carregarFamilias() {
+  const carregarFamilias = async () => {
     const { data, error } = await supabase
       .from('familia')
       .select('*')
       .order('id', { ascending: false })
 
-    if (!error && data) {
-      setFamilias(data)
+    if (!error && data) setFamilias(data)
+  }
+
+  useEffect(() => {
+    if (session) {
+      carregarFamilias()
     }
+  }, [session])
+
+  const handleLogout = async () => {
+    await supabase.auth.signOut()
+    setSession(null)
+  }
+
+  if (carregandoSessao) {
+    return (
+      <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh', fontFamily: 'sans-serif' }}>
+        <p>🔄 Carregando Sistema Girassol...</p>
+      </div>
+    )
+  }
+
+  if (!session) {
+    return <Login onLoginSucesso={(novaSessao) => setSession(novaSessao)} />
   }
 
   async function handleCadastrarFamilia(e) {
@@ -113,7 +147,7 @@ export default function App() {
             onClick={() => setTelaAtiva('menu')}
             style={{ marginTop: '15px', background: '#7f8c8d', color: 'white', border: 'none', padding: '8px 15px', borderRadius: '4px', cursor: 'pointer' }}
           >
-            ← Voltar ao Menu Principal
+            ← Voltar ao menu principal
           </button>
         )}
       </header>
@@ -249,3 +283,23 @@ export default function App() {
   )
 }
 
+const navBtnStyle = (ativo) => ({
+  padding: '10px 16px',
+  borderRadius: '6px',
+  border: '1px solid #cbd5e1',
+  background: ativo ? '#0284c7' : '#ffffff',
+  color: ativo ? '#ffffff' : '#334155',
+  fontWeight: 'bold',
+  cursor: 'pointer',
+  transition: 'all 0.2s'
+})
+
+const btnLogoutStyle = {
+  background: '#ef4444',
+  color: 'white',
+  border: 'none',
+  padding: '8px 14px',
+  borderRadius: '6px',
+  cursor: 'pointer',
+  fontWeight: 'bold'
+}
