@@ -6,11 +6,12 @@ import CadastroFamilia from './CadastroFamilia'
 import DetalhesFamilia from './DetalhesFamilia'
 import RegistroCesta from './RegistroCesta'
 import RegistroJuridico from './RegistroJuridico'
+import RegistroRoupas from './RegistroRoupas'
 
 export default function App() {
   const [session, setSession] = useState(null)
   const [carregandoSessao, setCarregandoSessao] = useState(true)
-  const [telaAtiva, setTelaAtiva] = useState('consultar')
+  const [telaAtiva, setTelaAtiva] = useState('menu')
 
   const [familias, setFamilias] = useState([])
   const [nome, setNome] = useState('')
@@ -233,13 +234,21 @@ export default function App() {
             <DetalhesFamilia 
               familia={familiaSelecionadaModal} 
               onFechar={() => setFamiliaSelecionadaModal(null)} 
+              onFamiliaAtualizada={async () => {
+                await carregarFamilias() 
+              }}
             />
           )}
         </div>
       )}
 
       {telaAtiva === 'cadastrar' && (
-        <CadastroFamilia onSucesso={() => setTelaAtiva('consultar')} />
+        <CadastroFamilia 
+          onSucesso={async () => {
+            await carregarFamilias() 
+            setTelaAtiva('consultar')
+          }} 
+        />
       )}
 
       {telaAtiva === 'cesta' && (
@@ -250,28 +259,9 @@ export default function App() {
       )}
 
       {telaAtiva === 'roupas' && (
-        <div className="card-form">
-          <h2>Registrar doação de roupas</h2>
-          <form onSubmit={handleRegistrarRoupas}>
-            <label>Selecione a família beneficiada:</label>
-            <select value={familiaSelecionada} onChange={(e) => setFamiliaSelecionada(e.target.value)} required>
-              <option value="">Selecione uma família...</option>
-              {familias.map((f) => (
-                <option key={f.id} value={f.id}>{f.nomecompleto} (ID: {f.id})</option>
-              ))}
-            </select>
-
-            <label>Quantidade de peças:</label>
-            <input type="number" min="1" value={numpecas} onChange={(e) => setNumpecas(e.target.value)} required />
-
-            <label>Observações/Descrição dos itens:</label>
-            <textarea value={obsRoupas} onChange={(e) => setObsRoupas(e.target.value)} placeholder="Ex: 2 casacos M, 3 calças infantis" />
-
-            <button type="submit" disabled={loading} className="btn-submit">Registrar Doação</button>
-          </form>
-        </div>
+        <RegistroRoupas familias={familias} onSucesso={() => setTelaAtiva('menu')} />
       )}
-
+      
       {telaAtiva === 'juridico' && (
         <RegistroJuridico 
           familias={familias} 
@@ -303,3 +293,4 @@ const btnLogoutStyle = {
   cursor: 'pointer',
   fontWeight: 'bold'
 }
+
